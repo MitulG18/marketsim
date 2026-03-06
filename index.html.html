@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MarketSim — Trading Floor</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #06070d;
+  --s1: #0d0e18;
+  --s2: #13141f;
+  --s3: #1c1d2e;
+  --border: #252638;
+  --border2: #32344a;
+  --green: #2eff9e;
+  --red: #ff3b6b;
+  --yellow: #ffd84d;
+  --blue: #5b8aff;
+  --orange: #ff8c42;
+  --text: #dde0f0;
+  --muted: #5a5d7a;
+  --muted2: #3a3c55;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; }
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9000;
+  background: repeating-linear-gradient(0deg, transparent 0px, transparent 3px, rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px);
+}
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; height: 56px;
+  background: var(--s1); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 500;
+}
+.logo { font-family: var(--font-display); font-size: 28px; letter-spacing: 3px; color: var(--green); }
+.logo em { color: var(--text); font-style: normal; }
+.header-meta { display: flex; align-items: center; gap: 20px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.round-pill { background: var(--green); color: #000; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 2px; padding: 4px 14px; border-radius: 2px; }
+.ticker-wrap { background: var(--s2); border-bottom: 1px solid var(--border); overflow: hidden; height: 32px; display: flex; align-items: center; }
+.ticker-track { display: flex; animation: ticker 22s linear infinite; white-space: nowrap; }
+.ticker-track:hover { animation-play-state: paused; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.tick { padding: 0 28px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; border-right: 1px solid var(--border); }
+.tick .sym { color: var(--text); margin-right: 8px; }
+.g { color: var(--green); } .r { color: var(--red); }
+.layout { display: flex; min-height: calc(100vh - 88px); }
+.sidebar { width: 268px; flex-shrink: 0; background: var(--s1); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.main { flex: 1; padding: 24px 28px; overflow-y: auto; }
+.sb-block { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+.sb-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.sb-stat { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+.sb-stat .val { font-family: var(--font-mono); color: var(--green); }
+.lb-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border2); font-size: 12px; border-radius: 3px; transition: background .15s; }
+.lb-row:last-child { border-bottom: none; }
+.lb-row.clickable { cursor: pointer; }
+.lb-row.clickable:hover { background: var(--s3); padding-left: 6px; }
+.lb-rank { font-family: var(--font-display); font-size: 22px; width: 28px; color: var(--muted2); line-height: 1; }
+.lb-rank.g1 { color: var(--yellow); } .lb-rank.g2 { color: #c0c0c0; } .lb-rank.g3 { color: #cd7f32; }
+.lb-name { flex: 1; font-weight: 500; }
+.lb-val { font-family: var(--font-mono); font-size: 11px; color: var(--green); }
+.log-box { flex: 1; overflow-y: auto; padding: 12px; font-family: var(--font-mono); font-size: 10px; line-height: 1.9; min-height: 120px; }
+.log-entry .lt { color: var(--muted); margin-right: 6px; }
+.log-entry.li { color: var(--green); }
+.log-entry.lw { color: var(--yellow); }
+.log-entry.lt2 { color: var(--blue); }
+.log-entry.lr { color: var(--red); }
+.sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+.sec-title { font-family: var(--font-display); font-size: 26px; letter-spacing: 2px; }
+.sec-sub { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 2px; }
+.card { background: var(--s1); border: 1px solid var(--border); border-radius: 4px; padding: 20px; margin-bottom: 16px; }
+.card-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.card-short { background: rgba(91,138,255,.06); border-color: rgba(91,138,255,.3); }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+input, select {
+  background: var(--bg); border: 1px solid var(--border2); color: var(--text);
+  font-family: var(--font-mono); font-size: 13px; padding: 9px 12px; border-radius: 3px;
+  outline: none; transition: border-color .15s; width: 100%;
+}
+input:focus, select:focus { border-color: var(--green); }
+input::placeholder { color: var(--muted2); }
+select option { background: var(--s2); }
+.btn { font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; padding: 10px 20px; border: none; border-radius: 3px; cursor: pointer; transition: all .15s; white-space: nowrap; }
+.btn-green  { background: var(--green); color: #000; font-weight: 700; }
+.btn-green:hover  { background: #00e088; }
+.btn-red    { background: var(--red); color: #fff; }
+.btn-red:hover    { background: #e02050; }
+.btn-yellow { background: var(--yellow); color: #000; }
+.btn-yellow:hover { background: #f5c800; }
+.btn-ghost  { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+.btn-ghost:hover  { border-color: var(--green); color: var(--green); }
+.btn-sm { padding: 6px 12px; font-size: 10px; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stock-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; background: var(--s3); border: 1px solid var(--border2); padding: 5px 12px; border-radius: 2px; font-family: var(--font-mono); font-size: 11px; }
+.chip .sym { color: var(--green); font-weight: 700; }
+.chip .prc { color: var(--muted); }
+.chip .x { color: var(--red); cursor: pointer; font-size: 15px; line-height: 1; }
+.chip .x:hover { color: #fff; }
+.quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.qpill { background: var(--s3); border: 1px solid var(--border2); padding: 4px 10px; font-family: var(--font-mono); font-size: 10px; cursor: pointer; border-radius: 2px; color: var(--muted); transition: all .15s; }
+.qpill:hover { border-color: var(--green); color: var(--green); }
+.stocks-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.scard { background: var(--s2); border: 1px solid var(--border2); border-radius: 4px; padding: 14px; transition: border-color .2s; }
+.scard:hover { border-color: var(--border); }
+.scard-ticker { font-family: var(--font-display); font-size: 22px; letter-spacing: 2px; }
+.scard-price  { font-family: var(--font-mono); font-size: 20px; font-weight: 700; margin: 6px 0 2px; }
+.scard-chg    { font-family: var(--font-mono); font-size: 11px; }
+.scard-spark  { width: 100%; height: 36px; margin-top: 10px; overflow: visible; }
+.scard-base   { font-family: var(--font-mono); font-size: 9px; color: var(--muted); margin-top: 4px; }
+.short-status-bar { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px; background: rgba(91,138,255,.08); border: 1px solid rgba(91,138,255,.25); border-radius: 3px; font-family: var(--font-mono); font-size: 11px; }
+.ssb-item { display: flex; flex-direction: column; gap: 2px; }
+.ssb-label { font-size: 9px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+.ssb-val { font-weight: 700; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tbl th { text-align: left; padding: 8px 12px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+.tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border2); vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tbody tr:hover td { background: var(--s2); }
+.tbl-empty { text-align: center; padding: 28px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 2px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.b-buy   { background: rgba(46,255,158,.12); color: var(--green); }
+.b-sell  { background: rgba(255,59,107,.12); color: var(--red); }
+.b-short { background: rgba(91,138,255,.15); color: var(--blue); }
+.order-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+.order-preview { margin-top: 10px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-height: 20px; }
+.result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.price-chg-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border2); font-size: 12px; gap: 8px; }
+.price-chg-row:last-child { border-bottom: none; }
+.pct-bar-wrap { width: 70px; height: 6px; background: var(--s3); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+.pct-bar { height: 100%; border-radius: 3px; }
+.chart-wrap { width: 100%; position: relative; }
+canvas { display: block; width: 100% !important; }
+.phases { display: flex; margin-bottom: 24px; }
+.phase { flex: 1; padding: 9px 0; text-align: center; font-family: var(--font-mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; border: 1px solid var(--border); color: var(--muted); margin-right: -1px; transition: all .3s; }
+.phase.done   { border-color: var(--border2); color: var(--green); background: rgba(46,255,158,.05); }
+.phase.active { background: var(--green); color: #000; font-weight: 700; border-color: var(--green); z-index: 1; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 800;
+  background: rgba(6,7,13,.85); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--s1); border: 1px solid var(--border2); border-radius: 6px;
+  width: 700px; max-width: 96vw; max-height: 88vh;
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0,0,0,.7);
+}
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.modal-title { font-family: var(--font-display); font-size: 26px; letter-spacing: 2px; }
+.modal-close { background: none; border: none; color: var(--muted); font-size: 26px; cursor: pointer; line-height: 1; }
+.modal-close:hover { color: var(--text); }
+.modal-body { overflow-y: auto; padding: 22px 24px; flex: 1; }
+.modal-kpi-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; }
+.modal-kpi-row.two { grid-template-columns: 1fr 1fr; }
+.kpi-box { background: var(--s2); border: 1px solid var(--border2); border-radius: 4px; padding: 14px; }
+.kpi-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 700; }
+.kpi-sub { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 3px; }
+.modal-section { margin-bottom: 22px; }
+.modal-sec-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.portfolio-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border2); font-size: 12px; gap: 10px; }
+.portfolio-row:last-child { border-bottom: none; }
+.port-ticker { font-family: var(--font-display); font-size: 18px; letter-spacing: 1px; color: var(--green); min-width: 110px; }
+.port-detail { font-family: var(--font-mono); font-size: 11px; color: var(--muted); flex: 1; }
+.port-value  { font-family: var(--font-mono); font-size: 13px; font-weight: 700; text-align: right; }
+.port-pnl    { font-family: var(--font-mono); font-size: 10px; text-align: right; }
+.round-hist-row { padding: 7px 0; border-bottom: 1px solid var(--border2); font-size: 12px; display: flex; gap: 10px; align-items: center; }
+.round-hist-row:last-child { border-bottom: none; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mt16 { margin-top: 16px; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+[data-tab] { display: none; }
+[data-tab].visible { display: block; }
+@media(max-width:900px){
+  .layout{flex-direction:column;} .sidebar{width:100%;}
+  .order-grid{grid-template-columns:1fr 1fr;} .result-grid{grid-template-columns:1fr;}
+  .setup-grid{grid-template-columns:1fr;} .modal-kpi-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">Market<em>Sim</em></div>
+  <div class="header-meta">
+    <span id="hPhase">SETUP</span><span>|</span>
+    <span id="hStocks">0 STOCKS</span><span>|</span>
+    <span id="hTeams">0 TEAMS</span>
+    <div class="round-pill" id="hRound">—</div>
+  </div>
+</header>
+<div class="ticker-wrap"><div class="ticker-track" id="tickerTrack">
+  <div class="tick"><span class="sym">MARKETSIM</span><span class="g">READY TO LAUNCH</span></div>
+</div></div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sb-block">
+      <div class="sb-label">Session Info</div>
+      <div class="sb-stat"><span>Round</span><span class="val" id="sbRound">—</span></div>
+      <div class="sb-stat"><span>Phase</span><span class="val" id="sbPhase">Setup</span></div>
+      <div class="sb-stat"><span>Stocks</span><span class="val" id="sbStocks">0</span></div>
+      <div class="sb-stat"><span>Teams</span><span class="val" id="sbTeams">0</span></div>
+      <div class="sb-stat"><span>Orders (round)</span><span class="val" id="sbOrders">0</span></div>
+    </div>
+    <div class="sb-block">
+      <div class="sb-label">Leaderboard
+        <span id="lbClickHint" style="display:none;color:var(--blue);font-size:8px;letter-spacing:1px;margin-left:4px;">CLICK FOR DETAILS</span>
+      </div>
+      <div id="lbContainer"><div style="color:var(--muted2);font-size:11px;font-family:var(--font-mono);">Awaiting start...</div></div>
+    </div>
+    <div class="sb-block" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+      <div class="sb-label">Activity Log</div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="phases">
+      <div class="phase active" id="ph1">01 Setup</div>
+      <div class="phase" id="ph2">02 Orders</div>
+      <div class="phase" id="ph3">03 Settle</div>
+      <div class="phase" id="ph4">04 Results</div>
+      <div class="phase" id="ph5">05 Final</div>
+    </div>
+
+    <!-- ═══ SETUP TAB ═══ -->
+    <div data-tab="setup" class="visible">
+      <div class="sec-head">
+        <div class="sec-title">Configure Simulation</div>
+        <div class="sec-sub">ADMIN SETUP</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Teams & Capital</div>
+        <div class="setup-grid">
+          <div class="field">
+            <label>Number of Teams</label>
+            <input id="cfgTeamCount" type="number" value="4" min="2" max="20">
+          </div>
+          <div class="field">
+            <label>Starting Capital per Team (₹)</label>
+            <input id="cfgCapital" type="number" value="100000" min="1000">
+          </div>
+          <div class="field">
+            <label>Total Rounds</label>
+            <input id="cfgTotalRounds" type="number" value="5" min="1" max="50">
+          </div>
+          <div class="field" style="grid-column:span 2;">
+            <label>Team Names (comma-separated — leave blank for Team 1, 2…)</label>
+            <input id="cfgTeamNames" placeholder="Alpha, Bravo, Charlie, Delta">
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-short">
+        <div class="card-label">Short Selling Rules</div>
+        <div class="setup-grid">
+          <div class="field">
+            <label>Short Sell Purse per Team (₹)
+              <span style="cursor:help;color:var(--blue);font-size:13px;" title="Separate credit line used only for shorting — NOT added to regular cash. If 0, shorting is free (proceeds credited as usual)."> ⓘ</span>
+            </label>
+            <input id="cfgShortPurse" type="number" value="50000" min="0" placeholder="50000">
+          </div>
+          <div class="field">
+            <label>Max Short-Sell Orders per Team per Round
+              <span style="cursor:help;color:var(--blue);font-size:13px;" title="Cap on how many short orders one team can place in a single round. Set 0 to disable shorting entirely."> ⓘ</span>
+            </label>
+            <input id="cfgShortLimit" type="number" value="2" min="0" max="50" placeholder="2">
+          </div>
+        </div>
+        <div style="margin-top:10px;font-family:var(--font-mono);font-size:10px;color:var(--muted);line-height:1.8;">
+          📌 <span style="color:var(--blue);">Short Purse</span> is a dedicated credit line — teams borrow from it to short, independent of their cash balance.<br>
+          📌 <span style="color:var(--blue);">Round Limit</span> caps how many short-sell orders a team can place per round. Set <strong>0</strong> to disable shorting.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Stocks</div>
+        <div class="row" style="align-items:flex-end;gap:10px;flex-wrap:wrap;">
+          <div class="field" style="min-width:130px;flex:1;">
+            <label>Ticker</label>
+            <input id="cfgTicker" placeholder="RELIANCE" style="text-transform:uppercase">
+          </div>
+          <div class="field" style="min-width:120px;flex:1;">
+            <label>Starting Price (₹)</label>
+            <input id="cfgPrice" type="number" min="1" placeholder="2450">
+          </div>
+          <button class="btn btn-ghost" onclick="addStock()">+ Add Stock</button>
+        </div>
+        <div class="stock-chips" id="stockChips">
+          <div style="color:var(--muted2);font-family:var(--font-mono);font-size:11px;">No stocks added yet</div>
+        </div>
+        <div style="margin-top:12px;">
+          <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:6px;">QUICK ADD</div>
+          <div class="quick-pills">
+            <span class="qpill" onclick="qadd('RELIANCE',2450)">RELIANCE ₹2450</span>
+            <span class="qpill" onclick="qadd('TCS',3800)">TCS ₹3800</span>
+            <span class="qpill" onclick="qadd('INFY',1600)">INFY ₹1600</span>
+            <span class="qpill" onclick="qadd('HDFCBANK',1700)">HDFCBANK ₹1700</span>
+            <span class="qpill" onclick="qadd('WIPRO',450)">WIPRO ₹450</span>
+            <span class="qpill" onclick="qadd('BAJFINANCE',7200)">BAJFINANCE ₹7200</span>
+            <span class="qpill" onclick="qadd('TATAMOTORS',950)">TATAMOTORS ₹950</span>
+            <span class="qpill" onclick="qadd('ITC',460)">ITC ₹460</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="background:rgba(46,255,158,.04);border-color:rgba(46,255,158,.2);">
+        <div class="card-label">Price Movement Model</div>
+        <div style="font-size:13px;line-height:1.8;">
+          <strong style="color:var(--green);">Pure Supply & Demand</strong> — prices move solely based on net order pressure.<br>
+          <span style="color:var(--muted);font-size:12px;">Price Change % = (Net Buys − Net Sells/Shorts) ÷ Total Volume × Sensitivity</span>
+        </div>
+        <div class="row mt16">
+          <div class="field" style="max-width:220px;">
+            <label>Sensitivity (0.05 = moderate · 0.20 = aggressive)</label>
+            <input id="cfgSens" type="number" value="0.10" min="0.01" max="1" step="0.01">
+          </div>
+        </div>
+      </div>
+
+      <div class="row mt16">
+        <button class="btn btn-green" onclick="launchSim()">🚀 Launch Simulation</button>
+      </div>
+    </div>
+
+    <!-- ═══ ORDERS TAB ═══ -->
+    <div data-tab="orders">
+      <div class="sec-head" style="flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="sec-title">Round <span id="ordRound">1</span> / <span id="ordTotalRounds">5</span> — Order Entry</div>
+          <div class="sec-sub">ADMIN ENTERS ALL ORDERS</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto;background:var(--s2);border:1px solid var(--border2);border-radius:4px;padding:8px 14px;">
+          <label style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);white-space:nowrap;">Total Rounds</label>
+          <input id="inGameTotalRounds" type="number" min="1" max="50" value="5" style="width:60px;padding:5px 8px;font-size:13px;">
+          <button class="btn btn-ghost btn-sm" onclick="updateTotalRounds()">Update</button>
+        </div>
+      </div>
+      <div class="stocks-row" id="stocksRow"></div>
+
+      <!-- Short status bar -->
+      <div class="short-status-bar" id="shortStatusBar"></div>
+
+      <div class="card">
+        <div class="card-label">Place Order</div>
+        <div class="order-grid">
+          <div class="field">
+            <label>Team</label>
+            <select id="oTeam" onchange="refreshPreview()"></select>
+          </div>
+          <div class="field">
+            <label>Stock</label>
+            <select id="oStock" onchange="refreshPreview()"></select>
+          </div>
+          <div class="field">
+            <label>Action</label>
+            <select id="oType" onchange="refreshPreview()">
+              <option value="buy">Buy</option>
+              <option value="sell">Sell</option>
+              <option value="short">Short Sell</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>No. of Shares</label>
+            <input id="oShares" type="number" min="1" value="10" oninput="refreshPreview()">
+          </div>
+          <div class="field">
+            <label>At Price (₹)</label>
+            <input id="oPrice" type="number" min="0.01" step="0.01" placeholder="auto">
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn btn-green" onclick="placeOrder()">Place</button>
+          </div>
+        </div>
+        <div class="order-preview" id="orderPreview">Select stock &amp; shares to preview</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Orders This Round (<span id="ordCount">0</span>)</div>
+        <table class="tbl">
+          <thead><tr><th>Team</th><th>Stock</th><th>Action</th><th>Shares</th><th>Price</th><th>Value</th><th></th></tr></thead>
+          <tbody id="ordersBody"><tr><td colspan="7" class="tbl-empty">NO ORDERS YET — USE FORM ABOVE</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="card" id="pressureCard" style="display:none;">
+        <div class="card-label">Net Order Pressure Preview</div>
+        <div id="pressureBody"></div>
+      </div>
+
+      <div class="row mt16">
+        <button class="btn btn-yellow" onclick="settleRound()">⚡ Settle Round &amp; Move Prices</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetSim()">↺ Reset All</button>
+      </div>
+    </div>
+
+    <!-- ═══ RESULTS TAB ═══ -->
+    <div data-tab="results">
+      <div class="sec-head" style="flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="sec-title">Round <span id="resRound">1</span> Results</div>
+          <div class="sec-sub">CLICK ANY TEAM ROW FOR FULL BREAKDOWN</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto;background:var(--s2);border:1px solid var(--border2);border-radius:4px;padding:8px 14px;">
+          <label style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);white-space:nowrap;">Total Rounds</label>
+          <input id="resInGameTotalRounds" type="number" min="1" max="50" value="5" style="width:60px;padding:5px 8px;font-size:13px;">
+          <button class="btn btn-ghost btn-sm" onclick="updateTotalRoundsFromResults()">Update</button>
+        </div>
+      </div>
+      <div class="result-grid">
+        <div class="card">
+          <div class="card-label">Price Movements</div>
+          <div id="priceMovements"></div>
+        </div>
+        <div class="card">
+          <div class="card-label">Team Portfolio Values <span style="font-size:9px;color:var(--blue);">(↗ click for details)</span></div>
+          <div id="teamValues"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Price History Chart</div>
+        <div class="chart-wrap"><canvas id="priceChart" height="220"></canvas></div>
+        <div id="chartLegend" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-family:var(--font-mono);font-size:10px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Orders Processed This Round</div>
+        <table class="tbl">
+          <thead><tr><th>Team</th><th>Stock</th><th>Action</th><th>Shares</th><th>Price</th><th>Value</th></tr></thead>
+          <tbody id="settledOrdersBody"></tbody>
+        </table>
+      </div>
+      <div class="row mt16">
+        <button class="btn btn-green" id="btnNextRound" onclick="nextRound()">→ Next Round</button>
+        <button class="btn btn-yellow" id="btnEndSim" onclick="endSimulation()" style="display:none;">🏆 View Final Results</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetSim()">↺ Reset All</button>
+      </div>
+    </div>
+    <!-- ═══ FINAL RESULTS TAB ═══ -->
+    <div data-tab="final">
+      <div class="sec-head">
+        <div class="sec-title">🏆 Final Results</div>
+        <div class="sec-sub">SIMULATION COMPLETE</div>
+      </div>
+
+      <!-- Podium -->
+      <div id="podiumWrap" style="display:flex;justify-content:center;align-items:flex-end;gap:16px;margin-bottom:28px;flex-wrap:wrap;"></div>
+
+      <div class="result-grid">
+        <div class="card">
+          <div class="card-label">Final Leaderboard <span style="font-size:9px;color:var(--blue);">(↗ click for details)</span></div>
+          <div id="finalLeaderboard"></div>
+        </div>
+        <div class="card">
+          <div class="card-label">Final Price Summary</div>
+          <div id="finalPrices"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Full Price History Chart</div>
+        <div class="chart-wrap"><canvas id="finalChart" height="240"></canvas></div>
+        <div id="finalChartLegend" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-family:var(--font-mono);font-size:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">All Orders — All Rounds</div>
+        <table class="tbl">
+          <thead><tr><th>Round</th><th>Team</th><th>Stock</th><th>Action</th><th>Shares</th><th>Price</th><th>Value</th></tr></thead>
+          <tbody id="finalOrdersBody"></tbody>
+        </table>
+      </div>
+
+      <div class="row mt16">
+        <button class="btn btn-ghost btn-sm" onclick="resetSim()">↺ New Simulation</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- TEAM DRILL-DOWN MODAL -->
+<div class="modal-overlay" id="teamModal" onclick="closeModalOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTeamName">—</div>
+      <button class="modal-close" onclick="document.getElementById('teamModal').classList.remove('open')">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB4fEm20J7ncy7GHKFjQ6Y6MXAJhhzHifI",
+  authDomain: "marketsim-7f0c4.firebaseapp.com",
+  databaseURL: "https://marketsim-7f0c4-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "marketsim-7f0c4",
+  storageBucket: "marketsim-7f0c4.firebasestorage.app",
+  messagingSenderId: "53725521158",
+  appId: "1:53725521158:web:106303a24b86e8508aea87",
+  measurementId: "G-LMXZE2ZJ4G"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+window.db = db;
+window.ref = ref;
+window.set = set;
+window.update = update;
+window.get = get;
+window.onValue = onValue;
+
+</script>
+<script>
+const SESSION_ID = "bms-stock-event";
+async function saveState() {
+
+  const sessionRef = ref(db, "sessions/" + SESSION_ID);
+
+  await update(sessionRef, {
+    state: S,
+    updated: Date.now()
+  });
+
+}
+function startSync(){
+
+  onValue(ref(db, "sessions/" + SESSION_ID), (snapshot)=>{
+
+    if(!snapshot.exists()) return;
+
+    S = snapshot.val().state;
+
+    renderAllUI();
+
+  });
+
+}
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+const S = {
+  round: 0, phase: 'setup', totalRounds: 5,
+  sensitivity: 0.10, shortPurse: 50000, shortLimit: 2,
+  stocks: {}, teams: {}, orders: [], history: []
+};
+const CHART_COLORS = ['#2eff9e','#ff3b6b','#ffd84d','#5b8aff','#ff88cc','#44ddff','#ff8800','#aa88ff'];
+let stockDefs = [];
+
+// ═══════════════════════════════════════════════════
+//  SETUP
+// ═══════════════════════════════════════════════════
+function addStock(t, p) {
+  const ticker = (t || id('cfgTicker').value.trim().toUpperCase());
+  const price  = p || parseFloat(id('cfgPrice').value);
+  if (!ticker || !price || price <= 0) { showAlert('Enter ticker and valid price'); return; }
+  if (stockDefs.find(s => s.ticker === ticker)) { showAlert('Stock already added'); return; }
+  stockDefs.push({ ticker, price });
+  renderChips();
+  id('cfgTicker').value = ''; id('cfgPrice').value = '';
+  id('cfgTicker').focus();
+}
+function qadd(t, p) { if (!stockDefs.find(s=>s.ticker===t)) { stockDefs.push({ticker:t,price:p}); renderChips(); } }
+function removeStock(t) { stockDefs = stockDefs.filter(s=>s.ticker!==t); renderChips(); }
+function renderChips() {
+  const el = id('stockChips');
+  if (!stockDefs.length) { el.innerHTML = '<div style="color:var(--muted2);font-family:var(--font-mono);font-size:11px;">No stocks added yet</div>'; return; }
+  el.innerHTML = stockDefs.map(s =>
+    `<div class="chip"><span class="sym">${s.ticker}</span><span class="prc">₹${fmt(s.price)}</span><span class="x" onclick="removeStock('${s.ticker}')">×</span></div>`
+  ).join('');
+}
+
+function launchSim() {
+  if (!stockDefs.length) { showAlert('Add at least one stock'); return; }
+  const n   = parseInt(id('cfgTeamCount').value) || 4;
+  const cap = parseFloat(id('cfgCapital').value) || 100000;
+  S.sensitivity  = parseFloat(id('cfgSens').value) || 0.10;
+  S.shortPurse   = parseFloat(id('cfgShortPurse').value) || 0;
+  S.shortLimit   = parseInt(id('cfgShortLimit').value) ?? 2;
+  S.totalRounds  = parseInt(id('cfgTotalRounds').value) || 5;
+
+  const rawNames = id('cfgTeamNames').value.trim();
+  const names = rawNames ? rawNames.split(',').map(x=>x.trim()).filter(Boolean) : [];
+  while (names.length < n) names.push(`Team ${names.length+1}`);
+  const teamNames = names.slice(0,n);
+
+  for (const d of stockDefs)
+    S.stocks[d.ticker] = { price: d.price, base: d.price, history: [d.price] };
+
+  for (const nm of teamNames)
+    S.teams[nm] = {
+      capital: cap, startCapital: cap, shortCapital: S.shortPurse,
+      portfolio: {},  // ticker → qty (long)
+      shorts: {},     // ticker → { qty, avgEntry }
+      pnl: cap
+    };
+
+  S.round = 1;
+  showTab('orders'); setPhase(2);
+  populateOrderForm(); renderStocks(); renderShortStatusBar();
+  updateSidebar(); updateTicker();
+  id('inGameTotalRounds').value = S.totalRounds;
+  id('ordTotalRounds').textContent = S.totalRounds;
+  id('resInGameTotalRounds').value = S.totalRounds;
+  log(`Launched: ${teamNames.length} teams · ${stockDefs.length} stocks`, 'i');
+  log(`Capital ₹${fmt(cap)} · Short purse ₹${fmt(S.shortPurse)} · Limit ${S.shortLimit} shorts/team/round`, 'i');
+}
+
+// ═══════════════════════════════════════════════════
+//  SHORT STATUS BAR
+// ═══════════════════════════════════════════════════
+function renderShortStatusBar() {
+  if (S.shortLimit === 0) {
+    id('shortStatusBar').innerHTML = '<span style="color:var(--red);font-size:11px;">⛔ Short selling DISABLED (limit = 0)</span>';
+    return;
+  }
+  const items = Object.entries(S.teams).map(([nm, td]) => {
+    const used = S.orders.filter(o => o.team===nm && o.type==='short').length;
+    const rem  = Math.max(0, S.shortLimit - used);
+    const col  = rem===0 ? 'var(--red)' : rem<=1 ? 'var(--yellow)' : 'var(--blue)';
+    return `<div class="ssb-item">
+      <div class="ssb-label">${nm}</div>
+      <div class="ssb-val" style="color:${col}">${rem}/${S.shortLimit} shorts · purse ₹${fmt(td.shortCapital)}</div>
+    </div>`;
+  }).join('');
+  id('shortStatusBar').innerHTML = items;
+}
+
+// ═══════════════════════════════════════════════════
+//  ORDERS
+// ═══════════════════════════════════════════════════
+function populateOrderForm() {
+  id('oTeam').innerHTML  = Object.keys(S.teams).map(t=>`<option value="${t}">${t}</option>`).join('');
+  id('oStock').innerHTML = Object.keys(S.stocks).map(t=>`<option value="${t}">${t}</option>`).join('');
+  refreshPreview();
+}
+
+function refreshPreview() {
+  const ticker = id('oStock').value, type = id('oType').value;
+  const shares = parseInt(id('oShares').value)||0, team = id('oTeam').value;
+  if (!ticker || !shares) { id('orderPreview').innerHTML='—'; return; }
+  const price = S.stocks[ticker]?.price||0, total = price*shares;
+  const tc = type==='buy'?'var(--green)':type==='sell'?'var(--red)':'var(--blue)';
+  let extra = '';
+  if (type==='short' && team) {
+    const td=S.teams[team], used=S.orders.filter(o=>o.team===team&&o.type==='short').length;
+    const rem=S.shortLimit-used;
+    extra=` <span style="color:${rem>0?'var(--blue)':'var(--red)'}">· ${rem} slot(s) left · purse ₹${fmt(td?.shortCapital)}</span>`;
+  }
+
+  id('orderPreview').innerHTML=`Est: <span style="color:${tc};font-weight:700;">${type.toUpperCase()} ${shares} ${ticker} @ ₹${price.toFixed(2)} = ₹${fmt(total)}</span>${extra}`;
+}
+
+function placeOrder() {
+  const team=id('oTeam').value, ticker=id('oStock').value, type=id('oType').value;
+  const shares=parseInt(id('oShares').value);
+  const custPx=parseFloat(id('oPrice').value);
+  const price=(!isNaN(custPx)&&custPx>0)?custPx:S.stocks[ticker].price;
+  if (!team||!ticker||!shares||shares<=0) { showAlert('Fill in all fields'); return; }
+  const td=S.teams[team];
+
+  if (type==='buy') {
+    if (price*shares>td.capital) { showAlert(`${team}: not enough cash (₹${fmt(td.capital)} available)`); return; }
+  }
+  if (type==='sell') {
+    const held=td.portfolio[ticker]||0;
+    if (shares>held) { showAlert(`${team} only holds ${held} shares of ${ticker}`); return; }
+  }
+  if (type==='short') {
+    if (S.shortLimit<=0) { showAlert('Short selling is disabled'); return; }
+    const used=S.orders.filter(o=>o.team===team&&o.type==='short').length;
+    if (used>=S.shortLimit) { showAlert(`${team} has used all ${S.shortLimit} short slot(s) this round`); return; }
+    if (price*shares>td.shortCapital) { showAlert(`${team}: short purse insufficient (₹${fmt(td.shortCapital)} left)`); return; }
+  }
+
+
+  S.orders.push({team,ticker,type,shares,price,round:S.round});
+  await saveState();
+  renderOrdersTable(); renderPressurePreview(); renderShortStatusBar(); updateSidebar();
+  log(`${team}: ${type.toUpperCase()} ${shares} ${ticker} @ ₹${price.toFixed(2)}`,'t');
+}
+
+function removeOrder(i) {
+  S.orders.splice(i,1);
+  renderOrdersTable(); renderPressurePreview(); renderShortStatusBar(); updateSidebar();
+}
+
+function renderOrdersTable() {
+  const tbody=id('ordersBody'); id('ordCount').textContent=S.orders.length;
+  if (!S.orders.length) { tbody.innerHTML='<tr><td colspan="7" class="tbl-empty">NO ORDERS YET</td></tr>'; return; }
+  tbody.innerHTML=S.orders.map((o,i)=>`
+    <tr>
+      <td>${o.team}</td>
+      <td style="font-family:var(--font-mono);color:var(--green);font-weight:700">${o.ticker}</td>
+      <td><span class="badge b-${o.type}">${o.type}</span></td>
+      <td style="font-family:var(--font-mono)">${o.shares}</td>
+      <td style="font-family:var(--font-mono)">₹${o.price.toFixed(2)}</td>
+      <td style="font-family:var(--font-mono)">₹${fmt(o.price*o.shares)}</td>
+      <td><button class="btn btn-red btn-sm" onclick="removeOrder(${i})">✕</button></td>
+    </tr>`).join('');
+}
+
+function renderPressurePreview() {
+  const card=id('pressureCard');
+  if (!S.orders.length) { card.style.display='none'; return; }
+  card.style.display='';
+  const net={}, total={};
+  for (const t of Object.keys(S.stocks)) { net[t]=0; total[t]=0; }
+  for (const o of S.orders) {
+    const sign=o.type==='buy'?1:-1;
+    net[o.ticker]=(net[o.ticker]||0)+sign*o.shares;
+    total[o.ticker]=(total[o.ticker]||0)+o.shares;
+  }
+  id('pressureBody').innerHTML=Object.keys(S.stocks).map(t=>{
+    if (!total[t]) return '';
+    const n=net[t], ratio=n/(total[t]||1);
+    const estChg=ratio*S.sensitivity*100, up=n>=0;
+    const estNew=S.stocks[t].price*(1+ratio*S.sensitivity);
+    return `<div class="price-chg-row">
+      <span style="font-family:var(--font-mono);font-weight:700;color:var(--green);min-width:90px">${t}</span>
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">net ${n>0?'+':''}${n}</span>
+      <div class="pct-bar-wrap"><div class="pct-bar" style="width:${Math.min(Math.abs(ratio)*100,100)}%;background:${up?'var(--green)':'var(--red)'};"></div></div>
+      <span style="font-family:var(--font-mono);font-size:11px;${up?'color:var(--green)':'color:var(--red)'}">
+        ${up?'▲':'▼'} ~${Math.abs(estChg).toFixed(1)}% → ₹${estNew.toFixed(2)}
+      </span>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+//  SETTLEMENT
+// ═══════════════════════════════════════════════════
+function settleRound() {
+  const netBuys={}, totalVol={};
+  for (const t of Object.keys(S.stocks)) { netBuys[t]=0; totalVol[t]=0; }
+
+  for (const o of S.orders) {
+    const {team,ticker,type,shares,price}=o, td=S.teams[team];
+    if (type==='buy') {
+      td.capital -= price*shares;
+      td.portfolio[ticker]=(td.portfolio[ticker]||0)+shares;
+      netBuys[ticker]+=shares; totalVol[ticker]+=shares;
+    } else if (type==='sell') {
+      td.capital += price*shares;
+      td.portfolio[ticker]=(td.portfolio[ticker]||0)-shares;
+      netBuys[ticker]-=shares; totalVol[ticker]+=shares;
+    } else if (type==='short') {
+      // Track position only. PnL is auto squared-off after prices move each round.
+      td.shortCapital -= price*shares;
+      if (!td.shorts[ticker]) td.shorts[ticker]={qty:0,avgEntry:0};
+      const pos=td.shorts[ticker], newQty=pos.qty+shares;
+      pos.avgEntry=(pos.avgEntry*pos.qty+price*shares)/newQty;
+      pos.qty=newQty;
+      netBuys[ticker]-=shares; totalVol[ticker]+=shares;
+    }
+  }
+
+  const changes={};
+  for (const [ticker,stock] of Object.entries(S.stocks)) {
+    const vol=totalVol[ticker]||1, pressure=netBuys[ticker]/vol;
+    const pct=pressure*S.sensitivity, old=stock.price;
+    const nw=Math.max(0.01,parseFloat((old*(1+pct)).toFixed(2)));
+    stock.price=nw; stock.history.push(nw);
+    changes[ticker]={old,new:nw,pct:pct*100,net:netBuys[ticker],vol};
+    log(`${ticker}: ₹${old.toFixed(2)} → ₹${nw.toFixed(2)} (${pct>=0?'+':''}${(pct*100).toFixed(2)}%)`,pct>=0?'i':'w');
+  }
+
+  // Auto square-off all open short positions at the new price.
+  // PnL = (entry price - new price) x qty. Only this delta hits cash.
+  for (const td of Object.values(S.teams)) {
+    for (const [ticker, pos] of Object.entries(td.shorts)) {
+      if (pos.qty <= 0) continue;
+      const newPrice = S.stocks[ticker].price;
+      const pnl = (pos.avgEntry - newPrice) * pos.qty;
+      td.capital      += pnl;               // profit or loss into cash
+      td.shortCapital += pos.avgEntry * pos.qty; // return collateral
+      const sign = pnl >= 0 ? '+' : '';
+      log(`${Object.keys(S.teams).find(k=>S.teams[k]===td)}: SQUARED OFF ${pos.qty} ${ticker} short — P&L ${sign}₹${pnl.toFixed(2)}`, pnl>=0?'i':'w');
+      pos.qty = 0; pos.avgEntry = 0;
+    }
+  }
+
+  recalcPnl();
+  S.history.push(...S.orders);
+  S.orders=[];
+
+  showTab('results'); setPhase(4);
+  renderResults(changes); drawChart();
+  updateSidebar(true); updateTicker();
+  id('resRound').textContent=S.round;
+  id('resInGameTotalRounds').value=S.totalRounds;
+
+  if (S.round >= S.totalRounds) {
+    // Final round — replace Next Round button with End button, then auto-show final
+    id('btnNextRound').style.display='none';
+    id('btnEndSim').style.display='';
+  } else {
+    id('btnNextRound').style.display='';
+    id('btnEndSim').style.display='none';
+    id('btnNextRound').textContent=`→ Start Round ${S.round+1}`;
+  }
+}
+
+function recalcPnl() {
+  // Short positions are auto squared-off each round before this runs,
+  // so pnl = cash (which already includes realised short PnL) + long holdings.
+  for (const td of Object.values(S.teams)) {
+    let val = td.capital;
+    for (const [t,q] of Object.entries(td.portfolio)) if (q>0) val += q * S.stocks[t].price;
+    td.pnl = parseFloat(val.toFixed(2));
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  NEXT ROUND
+// ═══════════════════════════════════════════════════
+function nextRound() {
+  S.round++; S.orders=[];
+  showTab('orders'); setPhase(2);
+  renderStocks(); renderOrdersTable(); renderShortStatusBar();
+  id('pressureCard').style.display='none';
+  updateSidebar(true);
+  id('ordRound').textContent=S.round;
+  id('ordTotalRounds').textContent=S.totalRounds;
+  log(`--- Round ${S.round} / ${S.totalRounds} open ---`,'i');
+}
+
+function updateTotalRounds() {
+  const val = parseInt(id('inGameTotalRounds').value);
+  if (!val || val < S.round) {
+    showAlert(`Total rounds must be at least ${S.round} (current round)`); return;
+  }
+  S.totalRounds = val;
+  id('ordTotalRounds').textContent = S.totalRounds;
+  id('inGameTotalRounds').value = S.totalRounds;
+  // If we're on the results tab, refresh the next/end button visibility
+  if (S.phase === 'results') {
+    if (S.round >= S.totalRounds) {
+      id('btnNextRound').style.display='none';
+      id('btnEndSim').style.display='';
+    } else {
+      id('btnNextRound').style.display='';
+      id('btnEndSim').style.display='none';
+      id('btnNextRound').textContent=`→ Start Round ${S.round+1}`;
+    }
+  }
+  log(`Total rounds updated to ${S.totalRounds}`,'i');
+}
+
+function updateTotalRoundsFromResults() {
+  id('inGameTotalRounds').value = id('resInGameTotalRounds').value;
+  updateTotalRounds();
+  id('resInGameTotalRounds').value = S.totalRounds;
+}
+
+function endSimulation() {
+  showTab('final'); setPhase(5);
+  renderFinalResults();
+  updateSidebar(true);
+  log('=== SIMULATION COMPLETE ===','i');
+}
+
+function renderFinalResults() {
+  const sorted = Object.entries(S.teams).sort((a,b)=>b[1].pnl-a[1].pnl);
+
+  // Podium
+  const podiumColors = ['var(--yellow)','#c0c0c0','#cd7f32'];
+  const podiumHeights = ['140px','110px','90px'];
+  const podiumOrder = sorted.length >= 3 ? [sorted[1], sorted[0], sorted[2]] : sorted.slice(0,3);
+  const podiumRanks  = sorted.length >= 3 ? [2,1,3] : [2,1,3];
+  id('podiumWrap').innerHTML = podiumOrder.map(([nm,td],i) => {
+    const rank = podiumRanks[i];
+    const col  = podiumColors[rank-1]||'var(--muted)';
+    const gain = td.pnl - td.startCapital, up = gain>=0;
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;" onclick="openTeamModal('${nm.replace(/'/g,"\\'")}')">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">↗ details</div>
+      <div style="font-family:var(--font-display);font-size:16px;letter-spacing:1px;">${nm}</div>
+      <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:${up?'var(--green)':'var(--red)'}">₹${fmt(td.pnl)}</div>
+      <div style="font-family:var(--font-display);font-size:36px;color:${col};line-height:1;">${rank===1?'🥇':rank===2?'🥈':'🥉'}</div>
+      <div style="width:100px;height:${podiumHeights[rank-1]};background:${col};opacity:0.15;border-radius:4px 4px 0 0;border:2px solid ${col};display:flex;align-items:center;justify-content:center;">
+        <span style="font-family:var(--font-display);font-size:28px;color:${col};opacity:1;">#${rank}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Full leaderboard
+  id('finalLeaderboard').innerHTML = sorted.map(([nm,td],i)=>{
+    const gain=td.pnl-td.startCapital, gp=(gain/td.startCapital*100), up=gain>=0;
+    const esc=nm.replace(/'/g,"\\'");
+    return `<div class="lb-row clickable" onclick="openTeamModal('${esc}')">
+      <div class="lb-rank ${i===0?'g1':i===1?'g2':i===2?'g3':''}">${i+1}</div>
+      <div>
+        <div class="lb-name">${nm} <span style="font-size:10px;color:var(--blue)">↗</span></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">Cash ₹${fmt(td.capital)}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="lb-val">₹${fmt(td.pnl)}</div>
+        <div style="font-family:var(--font-mono);font-size:10px;${up?'color:var(--green)':'color:var(--red)'}">${up?'▲':'▼'} ${Math.abs(gp).toFixed(2)}%</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Final price summary
+  id('finalPrices').innerHTML = Object.entries(S.stocks).map(([t,s])=>{
+    const chg = s.price - s.base, pct = (chg/s.base*100), up=chg>=0;
+    return `<div class="price-chg-row">
+      <span style="font-family:var(--font-mono);font-weight:700;color:var(--green);min-width:100px">${t}</span>
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">₹${s.base.toFixed(2)} → ₹${s.price.toFixed(2)}</span>
+      <span style="font-family:var(--font-mono);font-weight:700;${up?'color:var(--green)':'color:var(--red)'}">${up?'▲':'▼'} ${Math.abs(pct).toFixed(2)}%</span>
+    </div>`;
+  }).join('');
+
+  // All orders table
+  id('finalOrdersBody').innerHTML = S.history.length
+    ? S.history.map(o=>`<tr>
+        <td style="font-family:var(--font-mono);color:var(--muted)">R${o.round}</td>
+        <td>${o.team}</td>
+        <td style="font-family:var(--font-mono);color:var(--green);font-weight:700">${o.ticker}</td>
+        <td><span class="badge b-${o.type}">${o.type}</span></td>
+        <td style="font-family:var(--font-mono)">${o.shares}</td>
+        <td style="font-family:var(--font-mono)">₹${o.price.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono)">₹${fmt(o.price*o.shares)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" class="tbl-empty">NO ORDERS PLACED</td></tr>';
+
+  // Final chart
+  const canvas=id('finalChart');
+  const W=canvas.offsetWidth||640;
+  canvas.width=W; canvas.height=240;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,240);
+  const tickers=Object.keys(S.stocks);
+  const allV=tickers.flatMap(t=>S.stocks[t].history);
+  const minV=Math.min(...allV), maxV=Math.max(...allV), range=maxV-minV||1;
+  const P={t:10,r:80,b:28,l:60}, gW=W-P.l-P.r, gH=240-P.t-P.b;
+  ctx.strokeStyle='#1c1d2e'; ctx.lineWidth=1;
+  for (let i=0;i<=4;i++) {
+    const y=P.t+(gH/4)*i;
+    ctx.beginPath(); ctx.moveTo(P.l,y); ctx.lineTo(P.l+gW,y); ctx.stroke();
+    ctx.fillStyle='#5a5d7a'; ctx.font='10px Share Tech Mono'; ctx.textAlign='right';
+    ctx.fillText('₹'+(maxV-(maxV-minV)/4*i).toFixed(0),P.l-4,y+4);
+  }
+  const maxLen=Math.max(...tickers.map(t=>S.stocks[t].history.length));
+  ctx.fillStyle='#5a5d7a'; ctx.font='10px Share Tech Mono'; ctx.textAlign='center';
+  for (let i=0;i<maxLen;i++) ctx.fillText(i===0?'Start':`R${i}`,P.l+(i/Math.max(maxLen-1,1))*gW,240-4);
+  const legend=[];
+  tickers.forEach((ticker,ci)=>{
+    const hist=S.stocks[ticker].history; if (hist.length<2) return;
+    const col=CHART_COLORS[ci%CHART_COLORS.length];
+    ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.beginPath();
+    hist.forEach((v,i)=>{ const x=P.l+(i/Math.max(hist.length-1,1))*gW, y=P.t+((maxV-v)/range)*gH; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    ctx.stroke();
+    const lx=P.l+gW, ly=P.t+((maxV-hist[hist.length-1])/range)*gH;
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2); ctx.fill();
+    ctx.font='bold 11px Share Tech Mono'; ctx.textAlign='left'; ctx.fillText(ticker,lx+7,ly+4);
+    legend.push({ticker,col});
+  });
+  id('finalChartLegend').innerHTML=legend.map(l=>`<span style="color:${l.col};display:flex;align-items:center;gap:5px;"><span style="width:14px;height:2px;background:${l.col};display:inline-block"></span>${l.ticker}</span>`).join('');
+}
+
+// ═══════════════════════════════════════════════════
+//  TEAM DRILL-DOWN MODAL
+// ═══════════════════════════════════════════════════
+function openTeamModal(teamName) {
+  const td=S.teams[teamName]; if (!td) return;
+  id('modalTeamName').textContent=teamName;
+
+  const gain=td.pnl-td.startCapital, gainPct=(gain/td.startCapital*100).toFixed(2), upG=gain>=0;
+  let longVal=0;
+  for (const [t,q] of Object.entries(td.portfolio)) if (q>0) longVal+=q*S.stocks[t].price;
+  // Compute total realised short PnL from settled history
+  const shortOrders = S.history.filter(o => o.team===teamName && o.type==='short');
+  let realisedShortPnl = 0;
+  // Group by round to compute PnL: at settlement, each short was squared at the new price of that round
+  const shortsByRound = {};
+  for (const o of shortOrders) {
+    if (!shortsByRound[o.round]) shortsByRound[o.round] = [];
+    shortsByRound[o.round].push(o);
+  }
+  for (const [rnd, orders] of Object.entries(shortsByRound)) {
+    // find what the prices were after that round settled
+    // history[n] = price after round n (index 0 = base price, index 1 = after round 1, etc.)
+    for (const o of orders) {
+      const stockHist = S.stocks[o.ticker].history;
+      const exitPrice = stockHist[parseInt(rnd)] ?? S.stocks[o.ticker].price;
+      realisedShortPnl += (o.price - exitPrice) * o.shares;
+    }
+  }
+  const shortUsed=S.shortPurse-td.shortCapital;
+
+  // KPI
+  const kpi=`
+    <div class="modal-kpi-row">
+      <div class="kpi-box">
+        <div class="kpi-label">Total Wealth</div>
+        <div class="kpi-val" style="color:${upG?'var(--green)':'var(--red)'}">₹${fmt(td.pnl)}</div>
+        <div class="kpi-sub" style="color:${upG?'var(--green)':'var(--red)'}">
+          ${upG?'▲':'▼'} ₹${fmt(Math.abs(gain))} (${Math.abs(gainPct)}%)
+        </div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Cash on Hand</div>
+        <div class="kpi-val">₹${fmt(td.capital)}</div>
+        <div class="kpi-sub">Started: ₹${fmt(td.startCapital)} · incl. realised short P&amp;L</div>
+      </div>
+      <div class="kpi-box" style="border-color:rgba(91,138,255,.35);background:rgba(91,138,255,.07);">
+        <div class="kpi-label">Short Purse Remaining</div>
+        <div class="kpi-val" style="color:var(--blue)">₹${fmt(td.shortCapital)}</div>
+        <div class="kpi-sub">Used: ₹${fmt(shortUsed)} / ₹${fmt(S.shortPurse)}</div>
+      </div>
+    </div>
+    <div class="modal-kpi-row two">
+      <div class="kpi-box">
+        <div class="kpi-label">Long Holdings (Market Value)</div>
+        <div class="kpi-val" style="color:var(--green)">₹${fmt(longVal)}</div>
+        <div class="kpi-sub">${Object.values(td.portfolio).filter(q=>q>0).length} position(s)</div>
+      </div>
+      <div class="kpi-box" style="border-color:rgba(91,138,255,.35);background:rgba(91,138,255,.07);">
+        <diShort P&amp;L (Realised)</div>
+        <div class="kpi-val" style="color:${realisedShortPnl>=0?'var(--green)':'var(--red)'}">
+          ${realisedShortPnl>=0?'+':''}₹${fmt(realisedShortPnl)}
+        </div>
+        <div class="kpi-sub">${shortOrders.length} short order(s) across all rounds · auto squared off</div>
+      </div>
+    </div>`;
+
+  // Long positions
+  const longs=Object.entries(td.portfolio).filter(([,q])=>q>0);
+  const longHtml=longs.length ? longs.map(([ticker,qty])=>{
+    const s=S.stocks[ticker], cur=s.price, val=qty*cur;
+    const buyH=S.history.filter(o=>o.team===teamName&&o.ticker===ticker&&o.type==='buy');
+    const avgBuy=buyH.length ? buyH.reduce((a,o)=>a+o.price*o.shares,0)/buyH.reduce((a,o)=>a+o.shares,0) : s.base;
+    const pnl=(cur-avgBuy)*qty, up=pnl>=0;
+    return `<div class="portfolio-row">
+      <div class="port-ticker">${ticker}</div>
+      <div class="port-detail">${qty} shares &nbsp;·&nbsp; avg entry ₹${avgBuy.toFixed(2)} &nbsp;·&nbsp; now ₹${cur.toFixed(2)}</div>
+      <div>
+        <div class="port-value">₹${fmt(val)}</div>
+        <div class="port-pnl" style="color:${up?'var(--green)':'var(--red)'}">
+          ${up?'▲':'▼'} ₹${fmt(Math.abs(pnl))} (${Math.abs((pnl/(avgBuy*qty||1))*100).toFixed(1)}%)
+        </div>
+      </div>
+    </div>`;
+  }).join('') : '<div style="color:var(--muted);font-family:var(--font-mono);font-size:11px;padding:10px 0;">No long positions</div>';
+
+  // Short positions
+  // Short positions are auto squared off each round — show historical summary
+  const shortHtml = shortOrders.length ? (() => {
+    // Group by ticker, compute realised PnL per ticker
+    const byTicker = {};
+    for (const o of shortOrders) {
+      if (!byTicker[o.ticker]) byTicker[o.ticker] = { totalShares:0, totalPnl:0, rounds:[] };
+      const bt = byTicker[o.ticker];
+      const stockHist = S.stocks[o.ticker].history;
+      const exitPrice = stockHist[parseInt(o.round)] ?? S.stocks[o.ticker].price;
+      const pnl = (o.price - exitPrice) * o.shares;
+      bt.totalShares += o.shares;
+      bt.totalPnl    += pnl;
+      bt.rounds.push(`R${o.round}: ${o.shares}@₹${o.price.toFixed(2)}→₹${exitPrice.toFixed(2)}`);
+    }
+    return Object.entries(byTicker).map(([ticker, bt]) => {
+      const up = bt.totalPnl >= 0;
+      return `<div class="portfolio-row">
+        <div class="port-ticker" style="color:var(--blue)">${ticker}</div>
+        <div class="port-detail">${bt.totalShares} shares total · ${bt.rounds.join(' · ')}</div>
+        <div>
+          <div class="port-value" style="color:${up?'var(--green)':'var(--red)'}">
+            ${up?'+':''}₹${fmt(bt.totalPnl)} realised
+          </div>
+          <div class="port-pnl" style="color:${up?'var(--green)':'var(--red)'}">${up?'▲ profit':'▼ loss'}</div>
+        </div>
+      </div>`;
+    }).join('');
+  })() : '<div style="color:var(--muted);font-family:var(--font-mono);font-size:11px;padding:10px 0;">No short sells this simulation</div>';
+
+    // Trade history per round
+  const allRounds=[...new Set(S.history.map(o=>o.round))].sort((a,b)=>a-b);
+  const histHtml=allRounds.length ? allRounds.map(r=>{
+    const ro=S.history.filter(o=>o.team===teamName&&o.round===r);
+    if (!ro.length) return '';
+    return `<div style="margin-bottom:10px;">
+      <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:4px;">ROUND ${r}</div>
+      ${ro.map(o=>`<div class="round-hist-row">
+        <span class="badge b-${o.type}">${o.type}</span>
+        <span style="font-family:var(--font-mono);color:var(--green);font-weight:700;min-width:80px">${o.ticker}</span>
+        <span style="font-family:var(--font-mono);font-size:11px">${o.shares} shares @ ₹${o.price.toFixed(2)}</span>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">= ₹${fmt(o.price*o.shares)}</span>
+      </div>`).join('')}
+    </div>`;
+  }).join('') : '<div style="color:var(--muted);font-family:var(--font-mono);font-size:11px;padding:10px 0;">No trade history yet</div>';
+
+  id('modalBody').innerHTML=`
+    ${kpi}
+    <div class="modal-section"><div class="modal-sec-label">Long Positions</div>${longHtml}</div>
+    <div class="modal-section"><div class="modal-sec-label">Short Positions</div>${shortHtml}</div>
+    <div class="modal-section"><div class="modal-sec-label">Trade History (All Rounds)</div>${histHtml}</div>`;
+
+  id('teamModal').classList.add('open');
+}
+
+function closeModalOverlay(e) { if (e.target===id('teamModal')) id('teamModal').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════
+//  RENDER HELPERS
+// ═══════════════════════════════════════════════════
+function renderStocks() {
+  id('ordRound').textContent=S.round;
+  id('stocksRow').innerHTML=Object.entries(S.stocks).map(([ticker,s])=>{
+    const hist=s.history, prev=hist.length>1?hist[hist.length-2]:s.price;
+    const chg=s.price-prev, pct=prev>0?(chg/prev*100):0, up=chg>=0;
+    return `<div class="scard">
+      <div class="scard-ticker">${ticker}</div>
+      <div class="scard-price ${up?'g':'r'}">₹${s.price.toFixed(2)}</div>
+      <div class="scard-chg ${up?'g':'r'}">${up?'▲':'▼'} ₹${Math.abs(chg).toFixed(2)} (${Math.abs(pct).toFixed(2)}%)</div>
+      <svg class="scard-spark" viewBox="0 0 100 40" preserveAspectRatio="none">${sparkSVG(hist,up?'var(--green)':'var(--red)')}</svg>
+      <div class="scard-base">Base ₹${s.base.toFixed(2)} · ${hist.length-1} rounds</div>
+    </div>`;
+  }).join('');
+}
+
+function sparkSVG(hist, color) {
+  if (hist.length<2) return '';
+  const mn=Math.min(...hist),mx=Math.max(...hist),range=mx-mn||1;
+  return `<polyline points="${hist.map((v,i)=>`${(i/(hist.length-1))*100},${40-((v-mn)/range)*36}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+}
+
+function renderResults(changes) {
+  id('priceMovements').innerHTML=Object.entries(changes).map(([t,c])=>{
+    const up=c.pct>=0, bw=Math.min(Math.abs(c.pct)/(S.sensitivity*100)*100,100);
+    return `<div class="price-chg-row">
+      <span style="font-family:var(--font-mono);font-weight:700;color:var(--green);min-width:90px">${t}</span>
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">net ${c.net>0?'+':''}${c.net}</span>
+      <div class="pct-bar-wrap"><div class="pct-bar" style="width:${bw}%;background:${up?'var(--green)':'var(--red)'};"></div></div>
+      <span style="font-family:var(--font-mono);${up?'color:var(--green)':'color:var(--red)'}">${up?'▲':'▼'} ${Math.abs(c.pct).toFixed(2)}%</span>
+      <span style="font-family:var(--font-mono);font-size:12px;font-weight:700">₹${c.old.toFixed(2)} → ₹${c.new.toFixed(2)}</span>
+    </div>`;
+  }).join('');
+
+  const sorted=Object.entries(S.teams).sort((a,b)=>b[1].pnl-a[1].pnl);
+  id('teamValues').innerHTML=sorted.map(([nm,td],i)=>{
+    const gain=td.pnl-td.startCapital, gp=(gain/td.startCapital*100), up=gain>=0;
+    const esc=nm.replace(/'/g,"\\'");
+    return `<div class="lb-row clickable" onclick="openTeamModal('${esc}')">
+      <div class="lb-rank ${i===0?'g1':i===1?'g2':i===2?'g3':''}">${i+1}</div>
+      <div>
+        <div class="lb-name">${nm} <span style="font-size:10px;color:var(--blue)">↗</span></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">Cash ₹${fmt(td.capital)} · Purse ₹${fmt(td.shortCapital)}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="lb-val">₹${fmt(td.pnl)}</div>
+        <div style="font-family:var(--font-mono);font-size:10px;${up?'color:var(--green)':'color:var(--red)'}">${up?'▲':'▼'} ${Math.abs(gp).toFixed(2)}%</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const ro=S.history.filter(o=>o.round===S.round);
+  id('settledOrdersBody').innerHTML=ro.length
+    ? ro.map(o=>`<tr>
+        <td>${o.team}</td>
+        <td style="font-family:var(--font-mono);color:var(--green);font-weight:700">${o.ticker}</td>
+        <td><span class="badge b-${o.type}">${o.type}</span></td>
+        <td style="font-family:var(--font-mono)">${o.shares}</td>
+        <td style="font-family:var(--font-mono)">₹${o.price.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono)">₹${fmt(o.price*o.shares)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" class="tbl-empty">NO ORDERS THIS ROUND</td></tr>';
+}
+
+function drawChart() {
+  const canvas=id('priceChart'), W=canvas.offsetWidth||640;
+  canvas.width=W; canvas.height=220;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,220);
+  const tickers=Object.keys(S.stocks);
+  const allV=tickers.flatMap(t=>S.stocks[t].history);
+  const minV=Math.min(...allV), maxV=Math.max(...allV), range=maxV-minV||1;
+  const P={t:10,r:80,b:28,l:55}, gW=W-P.l-P.r, gH=220-P.t-P.b;
+  ctx.strokeStyle='#1c1d2e'; ctx.lineWidth=1;
+  for (let i=0;i<=4;i++) {
+    const y=P.t+(gH/4)*i;
+    ctx.beginPath(); ctx.moveTo(P.l,y); ctx.lineTo(P.l+gW,y); ctx.stroke();
+    ctx.fillStyle='#5a5d7a'; ctx.font='10px Share Tech Mono'; ctx.textAlign='right';
+    ctx.fillText('₹'+(maxV-(maxV-minV)/4*i).toFixed(0),P.l-4,y+4);
+  }
+  const maxLen=Math.max(...tickers.map(t=>S.stocks[t].history.length));
+  ctx.fillStyle='#5a5d7a'; ctx.font='10px Share Tech Mono'; ctx.textAlign='center';
+  for (let i=0;i<maxLen;i++) ctx.fillText(i===0?'Start':`R${i}`,P.l+(i/Math.max(maxLen-1,1))*gW,220-4);
+  const legend=[];
+  tickers.forEach((ticker,ci)=>{
+    const hist=S.stocks[ticker].history; if (hist.length<2) return;
+    const col=CHART_COLORS[ci%CHART_COLORS.length];
+    ctx.strokeStyle=col; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.beginPath();
+    hist.forEach((v,i)=>{ const x=P.l+(i/Math.max(hist.length-1,1))*gW, y=P.t+((maxV-v)/range)*gH; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    ctx.stroke();
+    const lx=P.l+gW, ly=P.t+((maxV-hist[hist.length-1])/range)*gH;
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(lx,ly,3,0,Math.PI*2); ctx.fill();
+    ctx.font='bold 11px Share Tech Mono'; ctx.textAlign='left'; ctx.fillText(ticker,lx+6,ly+4);
+    legend.push({ticker,col});
+  });
+  id('chartLegend').innerHTML=legend.map(l=>`<span style="color:${l.col};display:flex;align-items:center;gap:5px;"><span style="width:14px;height:2px;background:${l.col};display:inline-block"></span>${l.ticker}</span>`).join('');
+}
+
+function updateTicker() {
+  const tickers=Object.entries(S.stocks); if (!tickers.length) return;
+  const items=tickers.map(([t,s])=>{
+    const hist=s.history, prev=hist.length>1?hist[hist.length-2]:s.price;
+    const pct=prev>0?((s.price-prev)/prev*100).toFixed(2):'0.00', up=parseFloat(pct)>=0;
+    return `<div class="tick"><span class="sym">${t}</span><span class="${up?'g':'r'}">₹${s.price.toFixed(2)} (${up?'+':''}${pct}%)</span></div>`;
+  });
+  id('tickerTrack').innerHTML=[...items,...items].join('');
+  id('tickerTrack').style.animation='none';
+  requestAnimationFrame(()=>{ id('tickerTrack').style.animation=''; });
+}
+
+function updateSidebar(clickable=false) {
+  // Always make clickable once simulation has started
+  if (S.round > 0) clickable = true;
+  id('sbRound').textContent=S.round||'—'; id('sbPhase').textContent=S.phase;
+  id('sbStocks').textContent=Object.keys(S.stocks).length; id('sbTeams').textContent=Object.keys(S.teams).length;
+  id('sbOrders').textContent=S.orders.length; id('hRound').textContent=S.round?`ROUND ${S.round}`:'—';
+  id('hPhase').textContent=S.phase.toUpperCase(); id('hStocks').textContent=`${Object.keys(S.stocks).length} STOCKS`;
+  id('hTeams').textContent=`${Object.keys(S.teams).length} TEAMS`;
+  if (clickable) id('lbClickHint').style.display='';
+  const sorted=Object.entries(S.teams).sort((a,b)=>b[1].pnl-a[1].pnl); if (!sorted.length) return;
+  id('lbContainer').innerHTML=sorted.map(([nm,td],i)=>{
+    const g=td.pnl-td.startCapital, up=g>=0, esc=nm.replace(/'/g,"\\'");
+    return `<div class="lb-row clickable" onclick="openTeamModal('${esc}')">
+      <div class="lb-rank ${i===0?'g1':i===1?'g2':i===2?'g3':''}">${i+1}</div>
+      <div class="lb-name">${nm} <span style="font-size:9px;color:var(--blue)">↗</span></div>
+      <div>
+        <div class="lb-val">₹${fmt(td.pnl)}</div>
+        <div style="font-family:var(--font-mono);font-size:9px;${up?'color:var(--green)':'color:var(--red)'}">
+          ${up?'▲':'▼'} ${Math.abs(g/td.startCapital*100).toFixed(1)}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showTab(n) { document.querySelectorAll('[data-tab]').forEach(e=>e.classList.remove('visible')); document.querySelector(`[data-tab="${n}"]`).classList.add('visible'); S.phase=n; id('sbPhase').textContent=n; }
+function setPhase(a) { for (let i=1;i<=5;i++) id(`ph${i}`).className='phase'+(i<a?' done':i===a?' active':''); }
+function id(x) { return document.getElementById(x); }
+function fmt(n) { return parseFloat(n).toLocaleString('en-IN',{maximumFractionDigits:2}); }
+function showAlert(m) { alert(m); }
+function log(msg,type='i') {
+  const box=id('logBox'), now=new Date().toLocaleTimeString('en-US',{hour12:false});
+  const el=document.createElement('div'); el.className=`log-entry l${type}`;
+  el.innerHTML=`<span class="lt">${now}</span>${msg}`; box.appendChild(el); box.scrollTop=box.scrollHeight;
+}
+function resetSim() { if (!confirm('Reset entire simulation?')) return; location.reload(); }
+
+id('cfgTicker').addEventListener('keydown',e=>{if(e.key==='Enter')id('cfgPrice').focus();});
+id('cfgPrice').addEventListener('keydown', e=>{if(e.key==='Enter')addStock();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')id('teamModal').classList.remove('open');});
+
+log('MarketSim ready. Configure your simulation above.','i');
+startSync();
+</script>
+</body>
+</html>
